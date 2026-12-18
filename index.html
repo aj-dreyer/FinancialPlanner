@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#faf9f6">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; form-action 'none'; base-uri 'none'">
+  <title>Four Walls · House fund</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cpath fill='%23203c33' d='M1 16 18 2l17 14v18H23V20H13v14H1Z'/%3E%3Cpath fill='%23e87747' d='M16 23h4v11h-4z'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./styles.css">
+  <script defer src="./finance.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <header><div class="wrap top">
+    <a class="brand" href="#overview" aria-label="Four Walls overview">
+      <svg viewBox="0 0 36 36" width="36" height="36" aria-hidden="true"><path fill="#203c33" d="M1 16 18 2l17 14v18H23V20H13v14H1Z"/><path fill="#e87747" d="M16 23h4v11h-4z"/></svg>
+      Four Walls
+    </a>
+    <nav aria-label="Main">
+      <a href="#overview" id="navHome">Overview</a>
+      <a href="#transactions" id="navLog">Transactions</a>
+      <button class="plain" id="navPlan">House plan</button>
+    </nav>
+    <button class="plain storage" id="dataBtn"><i data-icon="database"></i>My data</button>
+  </div></header>
+
+  <main class="wrap">
+    <div class="warning" id="loadError" role="alert">The tracker couldn’t start. Keep index.html, styles.css, finance.js, app.js and house.svg in the same folder and enable JavaScript. Then reload the page.</div>
+    <div class="warning" id="saveError" hidden role="alert"></div>
+    <div class="titlebar row">
+      <div class="row intro">
+        <h1 id="heading">House fund</h1>
+        <button id="setup" class="demo">Example data <span>Set up my plan →</span></button>
+        <button id="editPlan" class="plain" hidden><i data-icon="sliders"></i>Edit plan</button>
+      </div>
+      <div class="actions row">
+        <button id="upload"><i data-icon="upload"></i>Import CSV</button>
+        <button id="add" class="primary"><i data-icon="plus"></i>Add expense</button>
+      </div>
+    </div>
+    <section id="overview" aria-label="Savings overview">
+      <article class="hero">
+        <div class="scene"></div>
+        <div class="goal">
+          <div class="eyebrow"><i data-icon="calendar"></i>Projected goal date</div>
+          <h2 id="goalDate"></h2>
+          <div class="row comparison"><span id="change"></span><span id="baseline"></span></div>
+          <div class="amounts row"><span><b id="balance"></b> estimated</span><span id="percent"></span></div>
+          <progress id="bar" max="100" aria-label="House fund progress"></progress>
+          <div class="row progress-labels"><span id="remaining"></span><span id="target"></span></div>
+        </div>
+      </article>
+      <div class="metrics">
+        <article><div class="tile"><i data-icon="wallet"></i></div><div>Monthly savings<strong id="monthly"></strong><small id="daily"></small></div></article>
+        <article><div class="tile"><i data-icon="bag"></i></div><div>Net extra spending<strong id="total"></strong><small id="since"></small></div></article>
+        <article><div class="tile"><i data-icon="clock"></i></div><div id="timeMetric"><span id="timeLabel">Time lost</span><strong id="loss"></strong><small id="timeHint"></small></div></article>
+      </div>
+    </section>
+    <div class="lower" id="lower">
+      <section class="panel ledger" aria-label="Transaction list">
+        <div class="row panel-head">
+          <h2 id="listTitle">Recent transactions</h2>
+          <a id="viewAll" href="#transactions">View all <i data-icon="arrow"></i></a>
+        </div>
+        <div id="filters" hidden>
+          <input id="search" type="search" placeholder="Search transactions" aria-label="Search transactions">
+          <select id="filter" aria-label="Transaction type"><option value="">All types</option></select>
+          <select id="sort" aria-label="Sort transactions"><option value="date">Newest first</option><option value="impact">Most time lost</option><option value="amount">Largest amount</option></select>
+        </div>
+        <div class="tx labels"><span>Description</span><span>Date</span><span>Amount</span><span>Time cost</span><span></span></div>
+        <div id="list"></div>
+        <div id="pagination" class="row" hidden>
+          <small id="count"></small><button id="prev">Previous</button><button id="next">Next</button>
+        </div>
+      </section>
+      <aside class="panel calc" id="calculator">
+        <div class="row"><i data-icon="calculator"></i><h2>Worth it?</h2></div>
+        <p>See what a purchase would cost in time.</p>
+        <label class="money-input"><span id="symbol">$</span><input id="whatIf" aria-label="Potential purchase amount" type="number" min="0" step="0.01" value="100" placeholder="0.00" inputmode="decimal"><small id="currency"></small></label>
+        <div id="quick" class="row"></div>
+        <div class="estimate" aria-live="polite"><small>Potential setback</small><strong id="scenario"></strong><span id="future"></span></div>
+        <button id="logScenario">Log this expense <i data-icon="arrow"></i></button>
+      </aside>
+    </div>
+    <footer class="row"><span><i data-icon="lock"></i>Data stays in this browser</span><button id="explain" class="plain">How estimates work <i data-icon="info"></i></button></footer>
+  </main>
+
+  <dialog id="planDialog" aria-labelledby="planTitle">
+    <form id="planForm">
+      <div class="row dialog-head"><h2 id="planTitle">House plan</h2><button type="button" class="close" aria-label="Close"><i data-icon="x"></i></button></div>
+      <p id="planHelp"></p>
+      <div class="fields">
+        <label>House fund target<input name="target" required type="number" min="0.01" step="0.01" placeholder="100000"></label>
+        <label>Starting savings<input name="saved" required type="number" min="0" step="0.01" placeholder="25000"></label>
+        <label>Tracking starts<input name="start" type="date" required></label>
+        <label>Currency<select name="currency"><option>CAD</option><option>USD</option><option>EUR</option><option>GBP</option><option>AUD</option><option>NZD</option><option>INR</option></select></label>
+      </div>
+      <p>Use the balance before spending on the start date. Earlier transactions are excluded. Changing currency only changes labels.</p>
+      <h3>Monthly budget</h3>
+      <div class="fields">
+        <label>Take-home income<input name="income" type="number" min="0" step="0.01" required placeholder="5000"></label>
+        <label>Other planned spending<input name="budget" type="number" min="0" step="0.01" required placeholder="Food, fuel, etc."></label>
+      </div>
+      <div class="row bills-head"><b>Fixed monthly bills</b><button type="button" id="newBill" class="plain">+ Add bill</button></div>
+      <div id="bills"></div>
+      <div class="result row"><span>Monthly savings</span><b id="surplus"></b></div>
+      <p id="planNote"></p>
+      <div class="buttons"><button type="button" class="close">Cancel</button><button class="primary" id="savePlan">Save plan</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="entryDialog" aria-labelledby="entryTitle">
+    <form id="entryForm">
+      <div class="row dialog-head"><h2 id="entryTitle">Add expense</h2><button type="button" class="close" aria-label="Close"><i data-icon="x"></i></button></div>
+      <label>Description<input name="desc" required pattern=".*\S.*" placeholder="e.g. Dinner with friends" maxlength="500" autofocus></label>
+      <div class="fields">
+        <label><span id="amountLabel">Amount</span><input name="amount" inputmode="decimal" type="number" min="0.01" step="0.01" required placeholder="0.00"></label>
+        <label>Date<input name="date" type="date" required></label>
+        <label>Type<select name="type" id="entryType"></select></label>
+        <label>Category<select name="category" id="category"></select></label>
+      </div>
+      <p id="entryHelp"></p>
+      <div class="result row"><span>Time cost</span><b id="cost"></b></div>
+      <div class="buttons"><button id="delete" class="danger plain" type="button">Delete</button><button type="button" class="close">Cancel</button><button class="primary" id="saveEntry">Save expense</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="csvDialog" aria-labelledby="csvTitle">
+    <div class="row dialog-head"><h2 id="csvTitle">Import a statement</h2><button class="close" aria-label="Close"><i data-icon="x"></i></button></div>
+    <p>Use a bank or credit card CSV in <span id="csvCurrency"></span>. Your file is read on this device. You can also paste rows copied from a spreadsheet.</p>
+    <div class="file-line"><input id="file" type="file" accept=".csv,.tsv,.txt" aria-label="Choose statement file"></div>
+    <details id="pasteArea"><summary>Paste statement rows</summary><textarea id="paste" rows="4" aria-label="Statement rows" placeholder="Date,Description,Amount"></textarea><button id="readPaste">Read rows</button></details>
+    <p role="alert" id="csvError" class="danger"></p>
+    <div id="mapping" hidden>
+      <div class="fields">
+        <label>First data row<input id="first" type="number" min="1"></label>
+        <label>Date column<select id="dateCol"></select></label>
+        <label>Description<select id="descCol"></select></label>
+        <label>Date format<select id="order"><option value="mdy">MM/DD/YYYY</option><option value="dmy">DD/MM/YYYY</option></select></label>
+        <label>Amount or debit<select id="amtCol"></select></label>
+        <label>Separate credit<select id="creditCol"></select></label>
+        <label>Purchases appear as<select id="sign"><option value="-1">Negative amounts</option><option value="1">Positive amounts</option></select></label>
+        <label>Classify purchases as<select id="defaultType"><option>Extra</option><option>Budgeted</option><option>Transfer</option></select></label>
+      </div>
+      <p>Year-first dates work automatically. Use decimal points. Changing these settings resets your review.</p>
+    </div>
+    <div id="reviewBox" hidden>
+      <h3>Review entries</h3>
+      <p>Use Budgeted for bills and regular purchases, Transfer for card payments and paycheques, and Credit for refunds or extra income. Check that purchases show as outgoing.</p>
+      <div id="stats"></div>
+      <details id="errors"><summary id="skipSummary"></summary><div id="skipped"></div></details>
+      <div class="review-scroll">
+        <table><thead><tr><th><input id="allRows" type="checkbox" aria-label="Select all rows"></th><th>Transaction</th><th>Amount</th><th>Type</th></tr></thead><tbody id="review"></tbody></table>
+      </div>
+    </div>
+    <div class="buttons" id="importActions" hidden><button class="close">Cancel</button><button id="commit" class="primary">Import</button></div>
+  </dialog>
+
+  <dialog id="dataDialog" aria-labelledby="dataTitle">
+    <div class="row dialog-head"><h2 id="dataTitle">My data</h2><button class="close" aria-label="Close"><i data-icon="x"></i></button></div>
+    <p id="records"></p>
+    <p>Your records stay in this browser profile on this site. Other people using this profile and scripts on the same origin may access them. Clearing site data removes your records.</p>
+    <p>Download a private backup to switch browsers, move from a local file to GitHub Pages, or protect against data loss. Keep backups and statements out of your repository.</p>
+    <div class="row"><button id="backup" class="primary">Download backup</button><button id="restore">Restore backup</button><input id="json" type="file" accept=".json" hidden></div>
+    <p role="alert" class="danger" id="restoreError"></p>
+    <button class="plain danger" id="reset">Erase local plan and transactions</button>
+  </dialog>
+  <dialog id="helpDialog" aria-labelledby="helpTitle">
+    <div class="row dialog-head"><h2 id="helpTitle">How estimates work</h2><button class="close" aria-label="Close"><i data-icon="x"></i></button></div>
+    <h3>Time cost</h3>
+    <p id="math"></p>
+    <p>Monthly savings equal take-home income minus fixed bills and other planned spending. Multiply by 12 and divide by 365.25 for daily savings. Divide each extra purchase by daily savings to get its time cost. Credits give time back.</p>
+    <h3>Goal date</h3>
+    <p>Estimated savings equal your starting balance plus planned savings for each full day since tracking began, less extra spending, plus credits. We round the remaining time up to a whole day. The original date excludes extras and credits.</p>
+    <p>Time costs show equivalent saving time even if you’ve reached your target. Budgeted entries, transfers and rows before tracking began have no effect. Changing your plan recalculates the entire period. Savings are assumed constant, with no interest or price changes.</p>
+  </dialog>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>
